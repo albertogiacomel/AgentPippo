@@ -12,6 +12,12 @@ on:
         description: Branch or commit to release
         type: string
         default: main
+      approve_domain_migration:
+        description: Explicitly approve moving the production hostname to this project
+        type: choice
+        required: true
+        default: 'no'
+        options: ['no', 'yes']
 permissions:
   contents: read
 jobs:
@@ -65,9 +71,10 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx --yes wrangler@4.149.0 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA"
-      - name: Verify custom domain ownership
+      - name: Ensure custom domain (approval-gated)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          APPROVE_DOMAIN_MIGRATION: ${{ inputs.approve_domain_migration }}
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
           NAME="${HOST#https://}"
@@ -82,12 +89,20 @@ jobs:
           for p in $(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | jq -r '.result[].name'); do
             if [ "$p" != "$PROJECT" ] && domains_of "$p" | grep -qx "$NAME"; then OWNER="$p"; fi
           done
-          if [ -n "$OWNER" ]; then
-            echo "::error::domain $NAME is attached to project $OWNER; re-routing requires explicit approval before this workflow can verify the release"
-          else
+          if [ -z "$OWNER" ]; then
             echo "::error::domain $NAME is not attached to any project in account $CLOUDFLARE_ACCOUNT_ID"
+            exit 1
           fi
-          exit 1
+          if [ "$APPROVE_DOMAIN_MIGRATION" != "yes" ]; then
+            echo "::error::domain $NAME is attached to $OWNER; re-run with approve_domain_migration=yes to move it"
+            exit 1
+          fi
+          echo "approved: detaching $NAME from $OWNER"
+          curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$OWNER/domains/$NAME" | jq -c '{success}'
+          echo "attaching $NAME to $PROJECT"
+          curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            -d "{\"name\":\"$NAME\"}" "$API/$PROJECT/domains" | jq -c '{success, errors}'
+          domains_of "$PROJECT" | grep -qx "$NAME"
       - name: Verify live runtime hash
         run: |
           BUILT=$(sha256sum dist/site-privacy/runtime.js | cut -d' ' -f1)
