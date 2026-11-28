@@ -16,7 +16,8 @@
    const voice=!p.muted&&p.voice;
    if(window.PippoGame.getState().voice!==voice)window.PippoGame.setVoice(voice);
    if(p.muted||!p.effects)window.PippoGame.stopSounds();
-   language.textContent=p.language==='it'?'EN':'IT';language.setAttribute('aria-label',p.language==='it'?'Switch to English':'Passa a italiano');
+   const code=p.language==='it'?'EN':'IT';
+   language.textContent=code;language.setAttribute('aria-label',p.language==='it'?code+' — Switch to English':code+' — Passa a italiano');
   }finally{applying=false;}
  }
  kit.settings.subscribe(apply);

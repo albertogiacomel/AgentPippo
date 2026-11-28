@@ -3,4 +3,5 @@
 #settingsDialog:not(.ag-dialog) input[type=checkbox]{width:26px;height:26px;accent-color:#f2c975}
 #difficultyDescription{padding:14px;border:1px solid #7d6d56;border-radius:8px;line-height:1.6}
 .tools{flex-wrap:wrap;justify-content:flex-end}
+.tools button{min-width:44px;min-height:44px}
 @media(max-width:600px){header{flex-wrap:wrap}.tools{width:100%;justify-content:flex-start;gap:5px}.tools button{min-height:44px;padding:8px 10px}#settingsDialog:not(.ag-dialog) label{gap:10px}}
