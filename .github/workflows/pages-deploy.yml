@@ -81,28 +81,47 @@ jobs:
           domains_of() {
             curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$1/domains" | jq -r '.result[]?.name'
           }
-          if domains_of "$PROJECT" | grep -qx "$NAME"; then
+          if ! domains_of "$PROJECT" | grep -qx "$NAME"; then
+            OWNER=""
+            for p in $(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | jq -r '.result[].name'); do
+              if [ "$p" != "$PROJECT" ] && domains_of "$p" | grep -qx "$NAME"; then OWNER="$p"; fi
+            done
+            if [ -z "$OWNER" ]; then
+              echo "::error::domain $NAME is not attached to any project in account $CLOUDFLARE_ACCOUNT_ID"
+              exit 1
+            fi
+            if [ "$APPROVE_DOMAIN_MIGRATION" != "yes" ]; then
+              echo "::error::domain $NAME is attached to $OWNER; re-run with approve_domain_migration=yes to move it"
+              exit 1
+            fi
+            echo "approved: detaching $NAME from $OWNER"
+            curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$OWNER/domains/$NAME" | jq -c '{success}'
+            echo "attaching $NAME to $PROJECT"
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              -d "{\"name\":\"$NAME\"}" "$API/$PROJECT/domains" | jq -c '{success, errors}'
+            domains_of "$PROJECT" | grep -qx "$NAME"
+          else
             echo "domain $NAME attached to $PROJECT"
-            exit 0
           fi
-          OWNER=""
-          for p in $(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" | jq -r '.result[].name'); do
-            if [ "$p" != "$PROJECT" ] && domains_of "$p" | grep -qx "$NAME"; then OWNER="$p"; fi
-          done
-          if [ -z "$OWNER" ]; then
-            echo "::error::domain $NAME is not attached to any project in account $CLOUDFLARE_ACCOUNT_ID"
-            exit 1
+          if [ "$APPROVE_DOMAIN_MIGRATION" = "yes" ]; then
+            ZONE_ID=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/zones?name=${NAME#*.}" | jq -r '.result[0].id // empty')
+            if [ -z "$ZONE_ID" ]; then
+              echo "::error::zone for $NAME not visible with this token"
+              exit 1
+            fi
+            SUBDOMAIN=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$PROJECT" | jq -r '.result.subdomain')
+            RECORD=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$NAME")
+            RECORD_ID=$(printf '%s' "$RECORD" | jq -r '.result[0].id // empty')
+            CONTENT=$(printf '%s' "$RECORD" | jq -r '.result[0].content // empty')
+            echo "dns content=$CONTENT project subdomain=$SUBDOMAIN"
+            if [ -n "$RECORD_ID" ] && [ "$CONTENT" != "$SUBDOMAIN" ]; then
+              curl -fsS -X PATCH -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+                -d "{\"content\":\"$SUBDOMAIN\"}" \
+                "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records/$RECORD_ID" | jq -c '{success}'
+            fi
           fi
-          if [ "$APPROVE_DOMAIN_MIGRATION" != "yes" ]; then
-            echo "::error::domain $NAME is attached to $OWNER; re-run with approve_domain_migration=yes to move it"
-            exit 1
-          fi
-          echo "approved: detaching $NAME from $OWNER"
-          curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$OWNER/domains/$NAME" | jq -c '{success}'
-          echo "attaching $NAME to $PROJECT"
-          curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
-            -d "{\"name\":\"$NAME\"}" "$API/$PROJECT/domains" | jq -c '{success, errors}'
-          domains_of "$PROJECT" | grep -qx "$NAME"
       - name: Verify live runtime hash
         run: |
           BUILT=$(sha256sum dist/site-privacy/runtime.js | cut -d' ' -f1)
