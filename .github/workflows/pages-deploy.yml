@@ -72,8 +72,10 @@ jobs:
           API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
           curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API?per_page=100" > "$RUNNER_TEMP/all.json"
           jq -r '.result[].name' "$RUNNER_TEMP/all.json" | grep -i spell | while read -r p; do
-            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$p/domains" \
-              | jq -c --arg p "$p" '{project: $p, domains: [.result[].name]}'
+            OUT=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$p/domains")
+            CODE=$(printf '%s' "$OUT" | tail -n1)
+            BODY=$(printf '%s' "$OUT" | sed '$d')
+            echo "project=$p http=$CODE domains=$(printf '%s' "$BODY" | jq -c '[.result[]?.name]' 2>/dev/null || echo parse-error)"
           done
       - name: Ensure custom domain
         env:
