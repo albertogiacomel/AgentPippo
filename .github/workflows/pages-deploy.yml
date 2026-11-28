@@ -43,6 +43,17 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm run build
+      - name: Ensure Pages project exists
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --yes wrangler@4.149.0 pages project list --json > "$RUNNER_TEMP/projects.json"
+          if jq -e --arg p "$PROJECT" '.[] | select(.name == $p)' "$RUNNER_TEMP/projects.json" > /dev/null; then
+            echo "project $PROJECT already exists"
+          else
+            echo "creating project $PROJECT"
+            npx --yes wrangler@4.149.0 pages project create "$PROJECT" --production-branch main
+          fi
       - name: Publish Pages project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
