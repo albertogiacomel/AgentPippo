@@ -26,9 +26,15 @@ jobs:
       - name: Validate selection
         run: |
           case "$GAME" in
-            mimi-preposizioni) echo "PROJECT=mimi-preposizioni" >> "$GITHUB_ENV" ;;
-            Spelling-Master) echo "PROJECT=spelling-avm" >> "$GITHUB_ENV" ;;
-            Il-Bosco-delle-Parole) echo "PROJECT=il-bosco-delle-parole" >> "$GITHUB_ENV" ;;
+            mimi-preposizioni)
+              echo "PROJECT=mimi-preposizioni" >> "$GITHUB_ENV"
+              echo "HOST=https://mimi.giacomel.info" >> "$GITHUB_ENV" ;;
+            Spelling-Master)
+              echo "PROJECT=spelling-avm" >> "$GITHUB_ENV"
+              echo "HOST=https://spelling.giacomel.info" >> "$GITHUB_ENV" ;;
+            Il-Bosco-delle-Parole)
+              echo "PROJECT=il-bosco-delle-parole" >> "$GITHUB_ENV"
+              echo "HOST=https://bosco.giacomel.info" >> "$GITHUB_ENV" ;;
             *) echo "Unknown game: $GAME"; exit 1 ;;
           esac
         env:
@@ -58,13 +64,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx --yes wrangler@4.149.0 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA"
+      - name: Ensure custom domain
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains"
+          NAME="${HOST#https://}"
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API" > "$RUNNER_TEMP/domains.json"
+          if jq -e --arg n "$NAME" '.result[] | select(.name == $n)' "$RUNNER_TEMP/domains.json" > /dev/null; then
+            echo "domain $NAME already attached"
+          else
+            echo "attaching domain $NAME"
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              -d "{\"name\":\"$NAME\"}" "$API" | jq -c '{success, errors}'
+          fi
       - name: Verify live runtime hash
         run: |
-          case "$PROJECT" in
-            mimi-preposizioni) HOST=https://mimi.giacomel.info ;;
-            spelling-avm) HOST=https://spelling.giacomel.info ;;
-            il-bosco-delle-parole) HOST=https://bosco.giacomel.info ;;
-          esac
           for attempt in $(seq 1 20); do
             SHA=$(curl -fsS "$HOST/site-privacy/runtime.js?v=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
             echo "attempt=$attempt sha=$SHA"
