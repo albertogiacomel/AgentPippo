@@ -70,9 +70,12 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
-          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API?per_page=100" > "$RUNNER_TEMP/all.json"
-          echo "projects=$(jq '.result|length' "$RUNNER_TEMP/all.json")"
-          echo "names=$(jq -r '[.result[].name]|join(",")' "$RUNNER_TEMP/all.json")"
+          OUT=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API")
+          echo "projects_http=$(printf '%s' "$OUT" | tail -n1)"
+          BODY=$(printf '%s' "$OUT" | sed '$d')
+          echo "projects=$(printf '%s' "$BODY" | jq '.result|length' 2>/dev/null || echo n/a)"
+          echo "names=$(printf '%s' "$BODY" | jq -r '[.result[]?.name]|join(",")' 2>/dev/null || echo n/a)"
+          printf '%s' "$BODY" | jq -c '{success, errors}' 2>/dev/null || true
           OUT=$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/zones?name=giacomel.info")
           echo "zones_http=$(printf '%s' "$OUT" | tail -n1)"
