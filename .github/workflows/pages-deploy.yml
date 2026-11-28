@@ -90,10 +90,12 @@ jobs:
           exit 1
       - name: Verify live runtime hash
         run: |
+          BUILT=$(sha256sum dist/site-privacy/runtime.js | cut -d' ' -f1)
+          echo "built=$BUILT"
           for attempt in $(seq 1 20); do
             SHA=$(curl -fsS "$HOST/site-privacy/runtime.js?v=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
             echo "attempt=$attempt sha=$SHA"
-            [ "$SHA" = "6c0a846b62c12cbb31ae7db89906879540c98a43057d31cea51c232898913586" ] && exit 0
+            [ "$SHA" = "$BUILT" ] && exit 0
             sleep 15
           done
           exit 1
