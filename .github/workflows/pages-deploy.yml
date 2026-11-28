@@ -53,8 +53,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx --yes wrangler@4.149.0 pages project list --json > "$RUNNER_TEMP/projects.json"
-          if jq -e --arg p "$PROJECT" '.[] | select(.name == $p)' "$RUNNER_TEMP/projects.json" > /dev/null; then
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
+          if [ "$CODE" = "200" ]; then
             echo "project $PROJECT already exists"
           else
             echo "creating project $PROJECT"
