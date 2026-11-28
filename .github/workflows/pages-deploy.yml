@@ -65,6 +65,16 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx --yes wrangler@4.149.0 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA"
+      - name: Diagnose domain owner
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API?per_page=100" > "$RUNNER_TEMP/all.json"
+          jq -r '.result[].name' "$RUNNER_TEMP/all.json" | grep -i spell | while read -r p; do
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$API/$p/domains" \
+              | jq -c --arg p "$p" '{project: $p, domains: [.result[].name]}'
+          done
       - name: Ensure custom domain
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
