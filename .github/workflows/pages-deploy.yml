@@ -1,0 +1,63 @@
+name: Deploy public games to Cloudflare Pages
+on:
+  workflow_dispatch:
+    inputs:
+      game:
+        description: Public game repository to release
+        type: choice
+        required: true
+        default: mimi-preposizioni
+        options: [mimi-preposizioni, Spelling-Master, Il-Bosco-delle-Parole]
+      ref:
+        description: Branch or commit to release
+        type: string
+        default: main
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages-${{ inputs.game }}
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_ACCOUNT_ID: '291702df5c8eef8684918f4f92ca4c4d'
+    steps:
+      - name: Validate selection
+        run: |
+          case "$GAME" in
+            mimi-preposizioni) echo "PROJECT=mimi-preposizioni" >> "$GITHUB_ENV" ;;
+            Spelling-Master) echo "PROJECT=spelling-avm" >> "$GITHUB_ENV" ;;
+            Il-Bosco-delle-Parole) echo "PROJECT=il-bosco-delle-parole" >> "$GITHUB_ENV" ;;
+            *) echo "Unknown game: $GAME"; exit 1 ;;
+          esac
+        env:
+          GAME: ${{ inputs.game }}
+      - uses: actions/checkout@v7
+        with:
+          repository: albertogiacomel/${{ inputs.game }}
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run build
+      - name: Publish Pages project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.149.0 pages deploy dist --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA"
+      - name: Verify live runtime hash
+        run: |
+          case "$PROJECT" in
+            mimi-preposizioni) HOST=https://mimi.giacomel.info ;;
+            spelling-avm) HOST=https://spelling.giacomel.info ;;
+            il-bosco-delle-parole) HOST=https://bosco.giacomel.info ;;
+          esac
+          for attempt in $(seq 1 20); do
+            SHA=$(curl -fsS "$HOST/site-privacy/runtime.js?v=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
+            echo "attempt=$attempt sha=$SHA"
+            [ "$SHA" = "6c0a846b62c12cbb31ae7db89906879540c98a43057d31cea51c232898913586" ] && exit 0
+            sleep 15
+          done
+          exit 1
