@@ -50,7 +50,7 @@ export class SettingsDialog {
       label.append(caption,control);this.#fields.push({key,control,options});group.append(label);
     };
     const options=values=>values.map(value=>({value,label:value}));
-    const display=section('displayGroup');add(display,'language',languages);add(display,'theme',options(['system','light','dark']));
+    const display=section('displayGroup');add(display,'language',languages);add(display,'theme',options(['system','light','dark','colorblind']));
     if(channels.length){const audio=section('audioGroup');add(audio,'muted');for(const channel of channels)add(audio,channel);}
     if(difficulties.length>1)add(section('playGroup'),'difficulty',difficulties);
     const accessibility=section('accessibilityGroup');add(accessibility,'motion',options(['system','reduced']));add(accessibility,'contrast',options(['normal','high']));

@@ -1,6 +1,6 @@
 .ag-game.ag-kit-host{padding:0;font-family:system-ui,sans-serif;min-height:100dvh}
 .ag-kit-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.ag-kit-controls .ag-button{font-size:14px;padding:8px 12px;min-height:44px;line-height:1.2;white-space:nowrap}
+.ag-kit-controls .ag-button{font-size:14px;padding:8px 12px;min-height:var(--ag-touch-min);line-height:1.2;white-space:nowrap}
 .ag-kit-mount{display:contents}
 .ag-kit-host .ag-dialog{font-family:system-ui,sans-serif;text-align:left;box-shadow:0 16px 60px #0005}
 .ag-kit-host .ag-dialog h2{font-family:inherit;text-transform:none;color:var(--ag-ink);text-shadow:none;transform:none}

@@ -11,7 +11,7 @@ const stores = new Map(), controllers = new Map();
 export function createIntegratedSettings(gameId, { storage = () => globalThis.localStorage, onError } = {}) {
   const profile=getGameProfile(gameId),defaults={...SETTINGS_DEFAULTS,...profile.defaults,difficulty:profile.difficulty};
   const provider=typeof storage==='function'?storage:()=>storage;
-  const allowed={language:['it','en'],theme:['system','light','dark'],difficulty:profile.difficulties};
+  const allowed={language:['it','en'],theme:['system','light','dark','colorblind'],difficulty:profile.difficulties};
   const migrate=()=>{
     const value={...defaults};
     for(const adapter of profile.legacy){

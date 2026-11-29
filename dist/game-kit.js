@@ -142,7 +142,7 @@ class I18n {
 }
 const UI_MESSAGES = Object.freeze({
   it: { settingsHint: 'Le modifiche si applicano subito. I progressi della partita restano conservati.', displayGroup: 'Lingua e aspetto', audioGroup: 'Audio', playGroup: 'Partita', accessibilityGroup: 'Accessibilità', done: 'Fatto', cancel: 'Annulla', confirmReset: 'Ripristina', settingsError: 'Modifica non riuscita. Riprova.', exitFullscreen: 'Esci da schermo intero', settings: 'Impostazioni', close: 'Chiudi', language: 'Lingua', theme: 'Aspetto',
-    system: 'Sistema', light: 'Chiaro', dark: 'Scuro', motion: 'Animazioni', reduced: 'Ridotte',
+    system: 'Sistema', light: 'Chiaro', dark: 'Scuro', colorblind: 'Ad alto contrasto / Daltonismo', motion: 'Animazioni', reduced: 'Ridotte',
     contrast: 'Contrasto', normal: 'Normale', high: 'Aumentato', muted: 'Disattiva tutto l’audio',
     effects: 'Effetti sonori', music: 'Musica', voice: 'Voce', difficulty: 'Difficoltà',
     reset: 'Ripristina preferenze', resetAsk: 'Ripristinare le preferenze? I progressi restano conservati.',
@@ -152,7 +152,7 @@ const UI_MESSAGES = Object.freeze({
     future: 'Preferenze di una versione più recente: aggiornamento necessario.',
     invalid: 'Preferenze non valide: applicati i valori iniziali.', easy: 'Guidata', challenge: 'Sfida' },
   en: { settingsHint: 'Changes apply immediately. Your game progress is preserved.', displayGroup: 'Language and appearance', audioGroup: 'Audio', playGroup: 'Game', accessibilityGroup: 'Accessibility', done: 'Done', cancel: 'Cancel', confirmReset: 'Reset', settingsError: 'Could not apply the change. Try again.', exitFullscreen: 'Exit fullscreen', settings: 'Settings', close: 'Close', language: 'Language', theme: 'Appearance',
-    system: 'System', light: 'Light', dark: 'Dark', motion: 'Motion', reduced: 'Reduced',
+    system: 'System', light: 'Light', dark: 'Dark', colorblind: 'Colorblind-safe', motion: 'Motion', reduced: 'Reduced',
     contrast: 'Contrast', normal: 'Normal', high: 'High', muted: 'Mute all audio',
     effects: 'Sound effects', music: 'Music', voice: 'Voice', difficulty: 'Difficulty',
     reset: 'Reset preferences', resetAsk: 'Reset preferences? Your progress will be preserved.',
@@ -476,7 +476,7 @@ class SettingsDialog {
       label.append(caption,control);this.#fields.push({key,control,options});group.append(label);
     };
     const options=values=>values.map(value=>({value,label:value}));
-    const display=section('displayGroup');add(display,'language',languages);add(display,'theme',options(['system','light','dark']));
+    const display=section('displayGroup');add(display,'language',languages);add(display,'theme',options(['system','light','dark','colorblind']));
     if(channels.length){const audio=section('audioGroup');add(audio,'muted');for(const channel of channels)add(audio,channel);}
     if(difficulties.length>1)add(section('playGroup'),'difficulty',difficulties);
     const accessibility=section('accessibilityGroup');add(accessibility,'motion',options(['system','reduced']));add(accessibility,'contrast',options(['normal','high']));
@@ -596,7 +596,7 @@ const stores = new Map(), controllers = new Map();
 function createIntegratedSettings(gameId, { storage = () => globalThis.localStorage, onError } = {}) {
   const profile=getGameProfile(gameId),defaults={...SETTINGS_DEFAULTS,...profile.defaults,difficulty:profile.difficulty};
   const provider=typeof storage==='function'?storage:()=>storage;
-  const allowed={language:['it','en'],theme:['system','light','dark'],difficulty:profile.difficulties};
+  const allowed={language:['it','en'],theme:['system','light','dark','colorblind'],difficulty:profile.difficulties};
   const migrate=()=>{
     const value={...defaults};
     for(const adapter of profile.legacy){

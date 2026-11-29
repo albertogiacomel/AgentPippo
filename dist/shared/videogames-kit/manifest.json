@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "source": {
     "repository": "albertogiacomel/videogames-kit",
-    "commit": "5516a47ced48a6866fffb8b5b1f40fba8735d1e0",
+    "commit": "5b7b3285fe33108cfac38b8229b72ac12cba9f21",
     "dirty": false
   },
   "files": [
@@ -24,8 +24,8 @@
     },
     {
       "path": "src/i18n.js",
-      "bytes": 3567,
-      "sha256": "5d85e5c11ab9d84eb4c80a83db0644c585637a64cb9c52ec089282a2b2642d29"
+      "bytes": 3644,
+      "sha256": "ac11f91faf472689144bad31c6a5ba8c34fd1c7f5e1e25f9f846004303e57420"
     },
     {
       "path": "src/index.js",
@@ -39,8 +39,8 @@
     },
     {
       "path": "src/integration.js",
-      "bytes": 9138,
-      "sha256": "c5ae179fbce25707e9b57d95eb8c859430987ddbe1432229046b136423b192cb"
+      "bytes": 9151,
+      "sha256": "5680e3d7042303253dd64fd6970e817adcf33ac23abbecb6c41b2f44b5f8dfff"
     },
     {
       "path": "src/lifecycle.js",
@@ -69,30 +69,30 @@
     },
     {
       "path": "src/ui.js",
-      "bytes": 7794,
-      "sha256": "a609e126c7710c9f2caf7f10d0df7f6fea32f01249c7d78f678e2ac8cb83345b"
+      "bytes": 7807,
+      "sha256": "ba959c8daa67a2f6feda9b20a470bd2b48a9ca8bc4b5bc150607d173a507fe3f"
     },
     {
       "path": "styles/game-ui.css",
-      "bytes": 7673,
-      "sha256": "b13dc820c3d16e7d86dfcf1e7f0e77c114993f75e4dce8abf0c534095ee0d6ad"
+      "bytes": 8749,
+      "sha256": "3bfa10636b4877b9af643149c6cb87be423db24f7e01cc91de5ff5f2d47fe608"
     },
     {
       "path": "styles/integration.css",
-      "bytes": 1045,
-      "sha256": "a85f556b7a6d6658bd6eafe036329746378d7cd28ca07f52ba590e70d72e11f8"
+      "bytes": 1060,
+      "sha256": "54463dff867ce899565bccccd6755206f39c7a43a490e7b353516f437367254d"
     }
   ],
   "classicArtifacts": [
     {
       "path": "game-kit.js",
-      "bytes": 47761,
-      "sha256": "86a136c9264dc3dc881ee7239c0301d12995acfb7dec22023cd5295674b6fc1a"
+      "bytes": 47864,
+      "sha256": "e5f3b06bb63a360ece436ab95198d6e4f2e71a7b9a2d02f26e70e225179ac15c"
     },
     {
       "path": "game-kit.css",
-      "bytes": 8719,
-      "sha256": "bdf813ee8ca6a4886cf05e3c8a25455b7f70d97c22c2aa471d2eae32dc4ac85c"
+      "bytes": 9810,
+      "sha256": "a2f8d9aa3f4bc8d46ad055b1618a9438381b07b9e7d3d4271a2cb307683acbe1"
     }
   ]
 }
